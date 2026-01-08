@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kelompok 4 - Efek Fotolistrik Master</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<style>
+/* =========================================
+   STYLE GLOBAL & VARIABEL
+   ========================================= */
+:root{
+  --bg: #050505;
+  --panel: #0f172a;
+  --border: #334155;
+  --text-main: #e2e8f0;
+  --text-dim: #94a3b8;
+  --accent: #06b6d4;
+  --st-ok: #10b981;
+  --st-warn: #f59e0b;
+  --st-err: #ef4444;
+}
+
+body{
+  margin:0; 
+  font-family:'Segoe UI',Roboto,Helvetica,sans-serif;
+  background: radial-gradient(circle at 50% -20%, #1e293b 0%, var(--bg) 80%);
+  color: var(--text-main); 
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* NAVBAR STYLE */
+.navbar {
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 15px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+.nav-links { display: flex; gap: 20px; }
+.nav-links a {
+  color: var(--text-dim);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  transition: 0.3s;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+.nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+/* SECTION CONTROL */
+.page-section { display: none; padding: 20px; max-width: 1200px; margin: 0 auto; animation: fadeIn 0.5s ease; }
+.page-section.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* HOME / MENU STYLE */
+.hero-section {
+  text-align: center;
+  padding: 60px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+}
+.hero-title { font-size: 3.5rem; margin-bottom: 10px; background: linear-gradient(to right, #fff, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; }
+.hero-subtitle { color: var(--text-dim); font-size: 1.2rem; margin-bottom: 40px; }
+
+.menu-grid { 
+  display: grid; 
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+  gap: 20px; 
+  width: 100%; 
+  max-width: 1100px; 
+}
+
+.menu-card {
+  background: rgba(15,23,42,0.7);
+  border: 1px solid var(--border);
+  padding: 30px;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: 0.3s;
+  text-align: center;
+}
+.menu-card:hover { border-color: var(--accent); transform: translateY(-10px); background: rgba(6, 182, 212, 0.1); }
+.menu-card i { font-size: 40px; display: block; margin-bottom: 15px; }
+.menu-card h3 { color: var(--accent); margin-bottom: 10px; }
+
+/* CSS Komponen Simulasi */
+.container{ width: 100%; opacity: 1; }
+.header{ display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border); padding-bottom:15px; margin-bottom:25px; }
+.header h1{ margin:0; font-weight:800; letter-spacing:-1px; background: linear-gradient(to right, #fff, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.btn-group { display: flex; gap: 10px; }
+.btn { padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: bold; border: 1px solid var(--border); transition: all 0.2s; text-decoration: none; display: inline-block;}
+.btn-reset { background: var(--panel); color: white; }
+.btn-theory { background: rgba(6, 182, 212, 0.2); color: var(--accent); border-color: var(--accent); }
+.btn-save { background: rgba(16, 185, 129, 0.2); color: var(--st-ok); border-color: var(--st-ok); }
+.btn:hover { transform: translateY(-2px); filter: brightness(1.2); }
+.main-grid{ display: grid; grid-template-columns: 350px 1fr; gap: 25px; }
+@media(max-width:900px){ .main-grid{grid-template-columns: 1fr;} }
+.card{ background: rgba(15,23,42,0.7); border: 1px solid var(--border); border-radius: 12px; padding: 20px; backdrop-filter: blur(10px); box-shadow: 0 10px 25px rgba(0,0,0,0.5); margin-bottom: 20px;}
+.materi-box { background: #1e293b; padding: 30px; border-radius: 15px; border: 1px solid var(--border); color: white; }
+.formula-block { background: #0f172a; padding: 12px; border-radius: 8px; font-size: 18px; font-weight: bold; text-align: center; margin: 10px 0; border-left: 4px solid var(--accent); color: var(--accent); font-family: 'Courier New', monospace;}
+.concept-box { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 6px; margin-bottom: 15px; border-left: 3px solid #f59e0b; }
+.quiz-container { max-width: 800px; margin: 0 auto; }
+.question-card { background: var(--panel); border: 1px solid var(--border); padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+.options-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 15px; }
+.option-btn { background: #020617; border: 1px solid var(--border); color: white; padding: 12px; border-radius: 8px; text-align: left; cursor: pointer; transition: 0.2s; }
+.option-btn:hover { background: #1e293b; border-color: var(--accent); }
+.option-btn.correct { background: var(--st-ok); border-color: #fff; }
+.option-btn.wrong { background: var(--st-err); border-color: #fff; }
+#quiz-result { text-align: center; display: none; }
+.search-group { margin-bottom: 20px; }
+.search-box { width: 100%; padding: 12px; background: #020617; border: 1px solid var(--border); color: white; border-radius: 8px; font-size: 14px; outline: none; }
+.config-display { font-family: 'Courier New', monospace; font-size: 13px; color: var(--accent); margin-top: 8px; background: rgba(6, 182, 212, 0.1); padding: 8px; border-radius: 6px; border: 1px dashed var(--accent); }
+.control-group { margin-bottom: 20px; }
+.ctl-header { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-dim); margin-bottom: 8px; }
+.ctl-val { font-family: 'Consolas', monospace; color: var(--accent); font-weight: bold; }
+input[type=range]{ width: 100%; -webkit-appearance: none; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; background: #334155; border-radius: 3px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%; background: white; margin-top: -6px; box-shadow: 0 0 10px white; }
+.spectrum { height: 6px; width: 100%; border-radius: 3px; margin: 8px 0; opacity: 0.8; background: linear-gradient(90deg, #500 0%, #f00 13%, #ff0 25%, #0f0 38%, #0ff 50%, #00f 63%, #f0f 75%, #409 100%); }
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+.metric-item { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+.metric-label { font-size: 10px; text-transform: uppercase; color: var(--text-dim); letter-spacing: 1px; }
+.metric-val { font-size: 16px; font-weight: bold; color: white; margin-top: 4px; }
+.canvas-wrap { position: relative; height: 420px; width: 100%; background: #000; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+.range-select { background: #020617; color: white; border: 1px solid var(--border); padding: 5px; border-radius: 5px; font-size: 12px; cursor: pointer; float: right; margin-top: -3px;}
+.table-container { margin-top: 20px; max-height: 250px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { position: sticky; top: 0; background: #0f172a; color: var(--text-dim); padding: 12px; text-align: left; }
+td { padding: 8px 12px; border-bottom: 1px solid #1e293b; cursor: pointer; }
+.tutor-panel { margin-top: 20px; padding: 15px; border-radius: 10px; background: #0f172a; border-left: 4px solid var(--border); min-height: 100px; }
+.hl { font-weight: 700; color: white; background: rgba(255,255,255,0.1); padding: 0 4px; border-radius: 4px; }
+.hl-err { color: var(--st-err); }
+.hl-ok { color: var(--st-ok); }
+
+/* STYLE 3D CONTAINER */
+#three-container {
+    width: 100%;
+    height: 500px;
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid var(--border);
+}
+#three-overlay {
+    position: absolute;
+    top: 10px; left: 10px;
+    background: rgba(0,0,0,0.7);
+    color: white;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    pointer-events: none;
+    max-width: 250px;
+}
+.eq-table td { padding: 5px; border-bottom: 1px solid #333; }
+.eq-table th { padding: 5px; text-align: left; color: var(--accent); }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div onclick="showSection('home')" style="font-weight: 800; font-size: 18px; color: var(--accent); cursor:pointer;">EFL <span style="font-weight: 300; color: white;">KELOMPOK 4</span></div>
+  <div class="nav-links">
+    <a onclick="showSection('home')" id="nav-home" class="active">Beranda</a>
+    <a onclick="showSection('materi')" id="nav-materi">Materi</a>
+    <a onclick="showSection('simulasi')" id="nav-simulasi">Simulasi</a>
+    <a onclick="showSection('simulasi3d')" id="nav-simulasi3d">Simulasi 3D</a>
+    <a onclick="showSection('kuiz')" id="nav-kuiz">Kuiz</a>
+  </div>
+</nav>
+
+<section id="home" class="page-section active">
+  <div class="hero-section">
+    <h1 class="hero-title">Efek Fotolistrik</h1>
+    <p class="hero-subtitle">Media Pembelajaran Interaktif Fisika Modern - Kelompok 4</p>
+    
+    <div class="menu-grid">
+      <div class="menu-card" onclick="showSection('materi')">
+        <span style="font-size:3rem">📖</span>
+        <h3>Modul Materi</h3>
+        <p>Pelajari teori dasar, rumus lengkap, dan hukum Einstein.</p>
+      </div>
+      <div class="menu-card" onclick="showSection('simulasi')">
+        <span style="font-size:3rem">🔬</span>
+        <h3>Lab Virtual Interaktif</h3>
+        <p>Simulasi interaktif dengan data grafik real-time.</p>
+      </div>
+      <div class="menu-card" onclick="showSection('simulasi3d')">
+        <span style="font-size:3rem">🧊</span>
+        <h3>Simulasi 3D</h3>
+        <p>Visualisasi partikel foton & elektron dalam ruang 3 dimensi.</p>
+      </div>
+      <div class="menu-card" onclick="showSection('kuiz')">
+        <span style="font-size:3rem">✍️</span>
+        <h3>Uji Kuiz</h3>
+        <p>Uji pemahaman tentang efek fotolistrik.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="materi" class="page-section">
+  <div class="materi-box">
+    <h2 style="color:var(--accent); text-align:center;">MODUL FISIKA KUANTUM LENGKAP</h2>
+    <p style="text-align:center; color:var(--text-dim);">Rangkuman Materi & Rumus untuk Efek Fotolistrik</p>
+    <hr style="border:0; border-top:1px solid var(--border); margin:20px 0;">
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+      
+      <div>
+        <h3 style="color:var(--st-warn)">A. Konsep Dasar & Sejarah</h3>
+        <p><b>Efek Fotolistrik</b> adalah peristiwa keluarnya elektron dari permukaan logam ketika disinari cahaya (radiasi elektromagnetik). Peristiwa ini <b>TIDAK</b> bisa dijelaskan oleh fisika klasik (Teori Gelombang).</p>
+        
+        <div class="concept-box">
+           <b>Tokoh Penting:</b>
+           <ul style="margin:5px 0 0 15px;">
+             <li><b>Heinrich Hertz (1887):</b> Penemu fenomena ini secara tidak sengaja.</li>
+             <li><b>Albert Einstein (1905):</b> Menjelaskan fenomena ini menggunakan teori Kuantum Planck (Cahaya sebagai partikel/Foton). Ia memenangkan Nobel Fisika karenanya.</li>
+           </ul>
+        </div>
+
+        <h3 style="color:var(--st-warn)">B. Besaran Fisika Penting</h3>
+        <table class="eq-table" style="width:100%; font-size:0.9rem;">
+            <tr>
+                <th>Istilah</th>
+                <th>Simbol</th>
+                <th>Penjelasan</th>
+            </tr>
+            <tr>
+                <td>Energi Foton</td>
+                <td>$E$</td>
+                <td>Energi paket cahaya. Bergantung frekuensi.</td>
+            </tr>
+            <tr>
+                <td>Fungsi Kerja</td>
+                <td>$\Phi$ / $W_0$</td>
+                <td>Energi minimal agar elektron lepas dari logam.</td>
+            </tr>
+            <tr>
+                <td>Frekuensi Ambang</td>
+                <td>$f_0$</td>
+                <td>Batas frekuensi minimal cahaya agar terjadi emisi.</td>
+            </tr>
+            <tr>
+                <td>Stopping Potential</td>
+                <td>$V_s$</td>
+                <td>Tegangan negatif untuk menghentikan arus.</td>
+            </tr>
+        </table>
+      </div>
+
+      <div>
+        <h3 style="color:#10b981">C. Bank Rumus Lengkap</h3>
+        
+        <div style="background:#020617; padding:15px; border-radius:8px; border:1px solid var(--border);">
+            <p style="margin:0; color:var(--text-dim); font-size:0.85rem;">1. Energi Foton & Hubungan Gelombang</p>
+            <div class="formula-block" style="font-size:16px;">E = h.f = h(c/&lambda;)</div>
+            <p style="margin:0; color:var(--text-dim); font-size:0.85rem;">2. Persamaan Efek Fotolistrik Einstein</p>
+            <div class="formula-block" style="font-size:16px;">Ek_{max} = E - \Phi</div>
+            <div class="formula-block" style="font-size:16px;">Ek_{max} = hf - hf_0</div>
+            <p style="margin:0; color:var(--text-dim); font-size:0.85rem;">3. Hubungan dengan Stopping Potential</p>
+            <div class="formula-block" style="font-size:16px;">Ek_{max} = e \cdot V_s</div>
+            <p style="margin:0; color:var(--text-dim); font-size:0.85rem;">4. Momentum Foton</p>
+            <div class="formula-block" style="font-size:16px;">p = h / &lambda; = E / c</div>
+        </div>
+
+        <h3 style="color:#10b981; margin-top:20px;">D. Konstanta Penting</h3>
+        <ul style="font-family:monospace; color:var(--accent);">
+            <li>h (Planck) = 6.63 x 10⁻³⁴ J.s</li>
+            <li>c (Cahaya) = 3 x 10⁸ m/s</li>
+            <li>e (Muatan) = 1.6 x 10⁻¹⁹ C</li>
+            <li>1 eV       = 1.6 x 10⁻¹⁹ Joule</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="margin-top:30px; display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+        <div style="background:rgba(255,255,255,0.05); padding:20px; border-radius:10px;">
+            <h3 style="margin-top:0; color:#ef4444;">E. Analisis Grafik & Stopping Potential</h3>
+            <p>Jika kita memplot grafik antara <b>Energi Kinetik (y)</b> vs <b>Frekuensi (x)</b>:</p>
+            <ul>
+                <li>Grafik berupa garis lurus.</li>
+                <li><b>Kemiringan (Gradien):</b> Selalu sama dengan konstanta Planck ($h$).</li>
+                <li><b>Titik Potong Sumbu X:</b> Frekuensi Ambang ($f_0$).</li>
+                <li><b>Titik Potong Sumbu Y:</b> Minus Fungsi Kerja ($-\Phi$).</li>
+            </ul>
+            <p style="font-size:0.9rem; color:var(--st-warn);">
+                <b>Kenapa Muncul Stopping Potential?</b><br>
+                Karena elektron yang keluar memiliki energi gerak. Untuk menghentikannya, kita butuh medan listrik yang "mendorong balik". Tegangan dorong balik minimal inilah $V_s$.
+            </p>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.05); padding:20px; border-radius:10px;">
+            <h3 style="margin-top:0; color:#f59e0b;">F. Miskonsepsi: Intensitas vs Frekuensi</h3>
+            <table style="width:100%; font-size:0.9rem; border-collapse:collapse;">
+                <tr style="border-bottom:1px solid #555;">
+                    <th style="text-align:left; padding:5px;">Parameter</th>
+                    <th style="text-align:left; padding:5px;">Menurut Fisika Klasik</th>
+                    <th style="text-align:left; padding:5px; color:#10b981;">Fakta Eksperimen (Kuantum)</th>
+                </tr>
+                <tr style="border-bottom:1px solid #333;">
+                    <td style="padding:5px;"><b>Intensitas Naik</b> (Terang)</td>
+                    <td style="padding:5px;">Energi elektron naik</td>
+                    <td style="padding:5px; color:#10b981;">Jumlah elektron naik (Arus naik). Energi TETAP.</td>
+                </tr>
+                <tr>
+                    <td style="padding:5px;"><b>Frekuensi Naik</b> (Warna)</td>
+                    <td style="padding:5px;">Tidak berpengaruh</td>
+                    <td style="padding:5px; color:#10b981;">Energi elektron NAIK. Kecepatan makin tinggi.</td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div style="text-align:center; margin-top:30px;">
+        <button class="btn btn-theory" onclick="showSection('simulasi')" style="padding:15px 30px;">Mulai Simulasi -></button>
+    </div>
+  </div>
+</section>
+
+<section id="simulasi" class="page-section">
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>Laboratorium Virtual <span style="font-size:0.5em; vertical-align:middle; border:1px solid var(--accent); color:var(--accent); padding:2px 6px; border-radius:4px;">KELOMPOK 4</span></h1>
+      </div>
+      <div class="btn-group">
+        <button onclick="saveData()" class="btn btn-save">💾 Simpan Data</button>
+        <button onclick="reset()" class="btn btn-reset">Reset</button>
+      </div>
+    </div>
+    <div class="main-grid">
+      <div class="card">
+        <div class="search-group">
+          <label class="ctl-header">CARI MATERIAL</label>
+          <input list="materials" id="search" class="search-box" placeholder="Cth: Emas, Au, Besi...">
+          <datalist id="materials"></datalist>
+          <div class="config-display" id="configDisp">Konfigurasi: -</div>
+        </div>
+        <div class="control-group">
+          <div class="ctl-header"><span>Frekuensi Cahaya (f)</span><span class="ctl-val"><span id="vF">550</span> THz</span></div>
+          <div class="spectrum"></div>
+          <input id="rF" type="range" min="200" max="1800" step="10" value="550">
+          <div id="colName" style="text-align:center; font-size:12px; font-weight:bold; margin-top:4px;">Hijau</div>
+        </div>
+        <div class="control-group">
+          <div class="ctl-header"><span>Fungsi Kerja Logam (&Phi;)</span><span class="ctl-val"><span id="vPhi">2.30</span> eV</span></div>
+          <input id="rPhi" type="range" min="1.8" max="6.5" step="0.01" value="2.30">
+        </div>
+        <div class="control-group">
+          <div class="ctl-header"><span>Intensitas Cahaya</span><span class="ctl-val" id="vI">60%</span></div>
+          <input id="rI" type="range" min="0" max="1" step="0.01" value="0.60">
+        </div>
+        <div class="metrics">
+          <div class="metric-item"><div class="metric-label">E. Foton</div><div class="metric-val" id="mEph">0.00 eV</div></div>
+          <div class="metric-item"><div class="metric-label">E. Kinetik</div><div class="metric-val" id="mK">0.00 eV</div></div>
+          <div class="metric-item"><div class="metric-label">Pot. Henti</div><div class="metric-val" id="mVs" style="color:#ff0055">0.00 V</div></div>
+        </div>
+        <button id="btnSweep" style="width:100%; margin-top:20px; padding:12px; background:var(--accent); color:black; font-weight:bold; border:none; border-radius:8px; cursor:pointer;">▶ Auto Sweep Tegangan</button>
+      </div>
+      <div>
+        <div class="card" style="padding:0; border:none; overflow:hidden;">
+          <div class="canvas-wrap">
+            <div style="position:absolute; top:10px; left:15px; z-index:5;">
+               <select id="rangeSelector" class="range-select" onchange="updateRange()">
+                  <option value="1">± 1 Volt</option>
+                  <option value="3" selected>± 3 Volt</option>
+                  <option value="5">± 5 Volt</option>
+               </select>
+            </div>
+            <canvas id="cv" width="800" height="420"></canvas>
+          </div>
+        </div>
+        <div id="tutorBox" class="tutor-panel">
+          <div class="tutor-head" id="tutorHead" style="font-weight:bold; margin-bottom:5px;"><span>🤖</span> STATUS</div>
+          <div class="tutor-text" id="tutorMsg">Silakan pilih material untuk memulai simulasi.</div>
+        </div>
+      <div class="table-container">
+  <table id="matTable">
+    <thead>
+      <tr>
+        <th>Z</th>
+        <th>Material</th>
+        <th>Simbol</th>
+        <th>Konfigurasi Elektron</th>
+        <th>Fungsi Kerja (&Phi;)</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="simulasi3d" class="page-section">
+  <div class="card" style="text-align: center; padding: 50px;">
+    <h2 style="color:var(--accent)">Simulasi Efek Fotolistrik 3D</h2>
+    <p>Gunakan area di bawah ini untuk melihat interaksi foton dan elektron dalam mode 3D.</p>
+    <div id="three-container">
+        <div id="three-overlay">
+            Status: <span id="status3d">Menunggu...</span><br>
+            Foton: <span id="photonCount">0</span> | Elektron: <span id="electronCount">0</span>
+            <hr style="border:0; border-top:1px solid #555; margin:5px 0;">
+            <div id="desc3D" style="font-style:italic; color:#ccc;">Pilih materi untuk memulai.</div>
+        </div>
+    </div>
+    <p style="margin-top:20px; font-size:14px; color:var(--text-dim)">Catatan: Hubungkan library Three.js atau engine 3D Anda di bagian script.</p>
+  </div>
+</section>
+
+<section id="kuiz" class="page-section">
+  <div class="quiz-container">
+    <div class="card" id="quiz-start-screen">
+      <h2 style="text-align:center">Uji Pemahaman Efek Fotolistrik</h2>
+      <p style="text-align:center">10 Pertanyaan Interaktif | Kelompok 4</p>
+      <button onclick="startQuiz()" class="btn btn-theory" style="width:100%; padding:15px; margin-top:20px;">MULAI KUIS</button>
+    </div>
+    <div id="quiz-play-screen" style="display:none;">
+      <div class="question-card">
+        <div style="display:flex; justify-content:space-between; margin-bottom:15px; font-size:12px; color:var(--accent);">
+          <span id="q-count">Pertanyaan 1/10</span>
+          <span id="q-score">Skor: 0</span>
+        </div>
+        <h3 id="q-text">Pertanyaan akan muncul di sini?</h3>
+        <div class="options-grid" id="q-options"></div>
+      </div>
+    </div>
+    <div id="quiz-result" class="card">
+      <h2>Hasil Kuis</h2>
+      <div id="final-score" style="font-size:48px; font-weight:800; color:var(--accent); margin:20px 0;">0</div>
+      <p id="result-msg"></p>
+      <button onclick="startQuiz()" class="btn btn-reset" style="margin-top:20px;">Ulangi Kuis</button>
+    </div>
+  </div>
+</section>
+
+<script>
+// --- AUDIO & NAVIGATION ENGINE ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function sfx(type) {
+  try {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if(type==='click'){osc.type='square';osc.frequency.setValueAtTime(150,audioCtx.currentTime);gain.gain.setValueAtTime(0.05,audioCtx.currentTime);osc.start();osc.stop(audioCtx.currentTime+0.1);}
+    else if(type==='blip'){osc.type='sine';osc.frequency.setValueAtTime(800,audioCtx.currentTime);gain.gain.setValueAtTime(0.05,audioCtx.currentTime);osc.start();osc.stop(audioCtx.currentTime+0.05);}
+  } catch(e) {}
+}
+
+function showSection(id) {
+  sfx('click');
+  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  
+  if(id === 'simulasi3d') {
+      if(!is3DInit) init3D();
+      start3DLoop();
+  } else {
+      if(typeof stop3DLoop === 'function') stop3DLoop();
+  }
+  
+  if(id === 'simulasi') draw();
+}
+
+// Data elemen 
+const DB = [
+  {z:89, n:"Aktinium", s:"Ac", p:2.00, c:"Aktinida", ec:"[Rn] 6d¹ 7s²"},
+  {z:13, n:"Aluminium", s:"Al", p:4.08, c:"Pasca-Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p¹"},
+  {z:95, n:"Amerisium", s:"Am", p:2.60, c:"Aktinida", ec:"[Rn] 5f⁷ 7s²"},
+  {z:51, n:"Antimon", s:"Sb", p:4.55, c:"Metalloid", ec:"[Kr] 4d¹⁰ 5s² 5p³"},
+  {z:33, n:"Arsenik", s:"As", p:3.75, c:"Metalloid", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p³"},
+  {z:56, n:"Barium", s:"Ba", p:2.52, c:"Alkali Tanah", ec:"[Xe] 6s²"},
+  {z:4, n:"Berilium", s:"Be", p:4.98, c:"Alkali Tanah", ec:"1s² 2s²"},
+  {z:97, n:"Berkelium", s:"Bk", p:2.62, c:"Aktinida", ec:"[Rn] 5f⁹ 7s²"},
+  {z:26, n:"Besi", s:"Fe", p:4.67, c:"Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d⁶"},
+  {z:83, n:"Bismut", s:"Bi", p:4.22, c:"Pasca-Transisi", ec:"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p³"},
+  {z:5, n:"Boron", s:"B", p:4.45, c:"Metalloid", ec:"1s² 2s² 2p¹"},
+  {z:55, n:"Cesium", s:"Cs", p:2.14, c:"Alkali", ec:"[Xe] 6s¹"},
+  {z:66, n:"Disprosium", s:"Dy", p:3.10, c:"Lantanida", ec:"[Xe] 4f¹⁰ 6s²"},
+  {z:105, n:"Dubnium", s:"Db", p:4.00, c:"Transisi", ec:"[Rn] 5f¹⁴ 6d³ 7s²"},
+  {z:99, n:"Einsteinium", s:"Es", p:2.40, c:"Aktinida", ec:"[Rn] 5f¹¹ 7s²"},
+  {z:79, n:"Emas", s:"Au", p:5.10, c:"Transisi", ec:"[Xe] 4f¹⁴ 5d¹⁰ 6s¹"},
+  {z:68, n:"Erbium", s:"Er", p:3.12, c:"Lantanida", ec:"[Xe] 4f¹² 6s²"},
+  {z:63, n:"Europium", s:"Eu", p:2.50, c:"Lantanida", ec:"[Xe] 4f⁷ 6s²"},
+  {z:100, n:"Fermium", s:"Fm", p:2.30, c:"Aktinida", ec:"[Rn] 5f¹² 7s²"},
+  {z:64, n:"Gadolinium", s:"Gd", p:3.10, c:"Lantanida", ec:"[Xe] 4f⁷ 5d¹ 6s²"},
+  {z:31, n:"Galium", s:"Ga", p:4.20, c:"Pasca-Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p¹"},
+  {z:32, n:"Germanium", s:"Ge", p:5.00, c:"Metalloid", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p²"},
+  {z:72, n:"Hafnium", s:"Hf", p:3.90, c:"Transisi", ec:"[Xe] 4f¹⁴ 5d² 6s²"},
+  {z:1, n:"Hidrogen", s:"H", p:4.00, c:"Non-Logam", ec:"1s¹"},
+  {z:67, n:"Holmium", s:"Ho", p:3.10, c:"Lantanida", ec:"[Xe] 4f¹¹ 6s²"},
+  {z:49, n:"Indium", s:"In", p:4.12, c:"Pasca-Transisi", ec:"[Kr] 4d¹⁰ 5s² 5p¹"},
+  {z:77, n:"Iridium", s:"Ir", p:5.27, c:"Transisi", ec:"[Xe] 4f¹⁴ 5d⁷ 6s²"},
+  {z:48, n:"Kadmium", s:"Cd", p:4.22, c:"Transisi", ec:"[Kr] 4d¹⁰ 5s²"},
+  {z:98, n:"Kalifornium", s:"Cf", p:2.45, c:"Aktinida", ec:"[Rn] 5f¹⁰ 7s²"},
+  {z:19, n:"Kalium", s:"K", p:2.29, c:"Alkali", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s¹"},
+  {z:20, n:"Kalsium", s:"Ca", p:2.87, c:"Alkali Tanah", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s²"},
+  {z:6, n:"Karbon", s:"C", p:5.00, c:"Non-Logam", ec:"1s² 2s² 2p²"},
+  {z:27, n:"Kobalt", s:"Co", p:5.00, c:"Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d⁷"},
+  {z:24, n:"Kromium", s:"Cr", p:4.50, c:"Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s¹ 3d⁵"},
+  {z:96, n:"Kurium", s:"Cm", p:2.85, c:"Aktinida", ec:"[Rn] 5f⁷ 6d¹ 7s²"},
+  {z:57, n:"Lantanum", s:"La", p:3.50, c:"Lantanida", ec:"[Xe] 5d¹ 6s²"},
+  {z:103, n:"Lawrensium", s:"Lr", p:2.15, c:"Aktinida", ec:"[Rn] 5f¹⁴ 7s² 7p¹"},
+  {z:3, n:"Lithium", s:"Li", p:2.50, c:"Alkali", ec:"1s² 2s¹"},
+  {z:71, n:"Lutesium", s:"Lu", p:3.30, c:"Lantanida", ec:"[Xe] 4f¹⁴ 5d¹ 6s²"},
+  {z:12, n:"Magnesium", s:"Mg", p:3.66, c:"Alkali Tanah", ec:"1s² 2s² 2p⁶ 3s²"},
+  {z:25, n:"Mangan", s:"Mn", p:4.10, c:"Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d⁵"},
+  {z:101, n:"Mendelevium", s:"Md", p:2.25, c:"Aktinida", ec:"[Rn] 5f¹³ 7s²"},
+  {z:42, n:"Molibden", s:"Mo", p:4.60, c:"Transisi", ec:"[Kr] 4d⁵ 5s¹"},
+  {z:11, n:"Natrium", s:"Na", p:2.36, c:"Alkali", ec:"1s² 2s² 2p⁶ 3s¹"},
+  {z:60, n:"Neodim", s:"Nd", p:3.20, c:"Lantanida", ec:"[Xe] 4f⁴ 6s²"},
+  {z:93, n:"Neptunium", s:"Np", p:3.07, c:"Aktinida", ec:"[Rn] 5f⁴ 6d¹ 7s²"},
+  {z:28, n:"Nikel", s:"Ni", p:5.15, c:"Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d⁸"},
+  {z:41, n:"Niobium", s:"Nb", p:4.30, c:"Transisi", ec:"[Kr] 4d⁴ 5s¹"},
+  {z:102, n:"Nobelium", s:"No", p:2.20, c:"Aktinida", ec:"[Rn] 5f¹⁴ 7s²"},
+  {z:76, n:"Osmium", s:"Os", p:4.83, c:"Transisi", ec:"[Xe] 4f¹⁴ 5d⁶ 6s²"},
+  {z:46, n:"Paladium", s:"Pd", p:5.12, c:"Transisi", ec:"[Kr] 4d¹⁰"},
+  {z:47, n:"Perak", s:"Ag", p:4.26, c:"Transisi", ec:"[Kr] 5s¹ 4d¹⁰"},
+  {z:78, n:"Platinum", s:"Pt", p:5.65, c:"Transisi", ec:"[Xe] 6s¹ 4f¹⁴ 5d⁹"},
+  {z:94, n:"Plutonium", s:"Pu", p:2.60, c:"Aktinida", ec:"[Rn] 5f⁶ 7s²"},
+  {z:84, n:"Polonium", s:"Po", p:4.60, c:"Metalloid", ec:"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁴"},
+  {z:59, n:"Praseodim", s:"Pr", p:2.70, c:"Lantanida", ec:"[Xe] 4f³ 6s²"},
+  {z:91, n:"Protaktinium", s:"Pa", p:3.25, c:"Aktinida", ec:"[Rn] 5f² 6d¹ 7s²"},
+  {z:88, n:"Radium", s:"Ra", p:2.90, c:"Alkali Tanah", ec:"[Rn] 7s²"},
+  {z:80, n:"Raksa", s:"Hg", p:4.49, c:"Transisi", ec:"[Xe] 4f¹⁴ 5d¹⁰ 6s²"},
+  {z:75, n:"Rhenium", s:"Re", p:4.72, c:"Transisi", ec:"[Xe] 4f¹⁴ 5d⁵ 6s²"},
+  {z:45, n:"Rhodium", s:"Rh", p:4.98, c:"Transisi", ec:"[Kr] 4d⁸ 5s¹"},
+  {z:37, n:"Rubidium", s:"Rb", p:2.26, c:"Alkali", ec:"[Kr] 5s¹"},
+  {z:44, n:"Rutenium", s:"Ru", p:4.71, c:"Transisi", ec:"[Kr] 4d⁷ 5s¹"},
+  {z:104, n:"Rutherfordium", s:"Rf", p:4.00, c:"Transisi", ec:"[Rn] 5f¹⁴ 6d² 7s²"},
+  {z:62, n:"Samarium", s:"Sm", p:2.70, c:"Lantanida", ec:"[Xe] 4f⁶ 6s²"},
+  {z:106, n:"Seaborgium", s:"Sg", p:4.00, c:"Transisi", ec:"[Rn] 5f¹⁴ 6d⁴ 7s²"},
+  {z:34, n:"Selenium", s:"Se", p:5.90, c:"Non-Logam", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p⁴"},
+  {z:30, n:"Seng", s:"Zn", p:4.33, c:"Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰"},
+  {z:58, n:"Serium", s:"Ce", p:2.90, c:"Lantanida", ec:"[Xe] 4f¹ 5d¹ 6s²"},
+  {z:14, n:"Silikon", s:"Si", p:4.85, c:"Metalloid", ec:"1s² 2s² 2p⁶ 3s² 3p²"},
+  {z:21, n:"Skandium", s:"Sc", p:3.50, c:"Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹"},
+  {z:38, n:"Stronsium", s:"Sr", p:2.59, c:"Alkali Tanah", ec:"[Kr] 5s²"},
+  {z:73, n:"Tantalum", s:"Ta", p:4.25, c:"Transisi", ec:"[Xe] 4f¹⁴ 5d³ 6s²"},
+  {z:52, n:"Tellurium", s:"Te", p:4.95, c:"Metalloid", ec:"[Kr] 4d¹⁰ 5s² 5p⁴"},
+  {z:29, n:"Tembaga", s:"Cu", p:4.65, c:"Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s¹ 3d¹⁰"},
+  {z:65, n:"Terbium", s:"Tb", p:3.00, c:"Lantanida", ec:"[Xe] 4f⁹ 6s²"},
+  {z:81, n:"Thalium", s:"Tl", p:3.84, c:"Pasca-Transisi", ec:"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p¹"},
+  {z:90, n:"Thorium", s:"Th", p:3.40, c:"Aktinida", ec:"[Rn] 6d² 7s²"},
+  {z:69, n:"Thulium", s:"Tm", p:3.12, c:"Lantanida", ec:"[Xe] 4f¹³ 6s²"},
+  {z:50, n:"Timah", s:"Sn", p:4.42, c:"Pasca-Transisi", ec:"[Kr] 4d¹⁰ 5s² 5p²"},
+  {z:82, n:"Timbal", s:"Pb", p:4.25, c:"Pasca-Transisi", ec:"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p²"},
+  {z:22, n:"Titanium", s:"Ti", p:4.33, c:"Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d²"},
+  {z:92, n:"Uranium", s:"U", p:3.60, c:"Aktinida", ec:"[Rn] 5f³ 6d¹ 7s²"},
+  {z:23, n:"Vanadium", s:"V", p:4.30, c:"Transisi", ec:"1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d³"},
+  {z:74, n:"Wolfram", s:"W", p:4.55, c:"Transisi", ec:"[Xe] 4f¹⁴ 5d⁴ 6s²"},
+  {z:70, n:"Ytterbium", s:"Yb", p:2.60, c:"Lantanida", ec:"[Xe] 4f¹⁴ 6s²"},
+  {z:39, n:"Yttrium", s:"Y", p:3.10, c:"Transisi", ec:"[Kr] 4d¹ 5s²"},
+  {z:40, n:"Zirkonium", s:"Zr", p:4.05, c:"Transisi", ec:"[Kr] 4d² 5s²"}
+];
+
+const $ = id => document.getElementById(id);
+const ctx = $('cv').getContext('2d');
+const h = 4.1357e-15; 
+let MAX_V = 3;
+let state = { phi: 2.36, f: 550, I: 0.60, V: -3, matName: "Natrium", ec: "1s² 2s² 2p⁶ 3s¹", sweep: false };
+
+// --- 3D VARIABLES ---
+let scene, camera, renderer, controls;
+let plateMesh, lampMesh;
+let particles = [];
+let is3DInit = false;
+let animId;
+
+// --- INIT 2D ---
+function initSim(){
+  $('matTable').querySelector('tbody').innerHTML = ""; 
+  DB.forEach(m => {
+    let opt = document.createElement('option'); 
+    opt.value = m.n; 
+    $('materials').appendChild(opt);
+
+    let tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--text-dim); font-family:monospace;">${m.z}</td>
+      <td style="font-weight:bold; color:white">${m.n}</td>
+      <td style="color:var(--accent)">${m.s}</td>
+      <td style="text-align:left; color:#fbbf24; font-family:'Courier New', monospace; font-size:11px;">${m.ec}</td>
+      <td style="font-family:monospace; color:var(--st-ok)">${m.p.toFixed(2)} eV</td>
+    `;
+    tr.onclick = () => { sfx('blip'); loadMaterial(m); };
+    $('matTable').querySelector('tbody').appendChild(tr);
+  });
+  loadMaterial(DB.find(x => x.n === "Natrium") || DB[0]);
+}
+
+function calculatePhysics() {
+  const fHz = state.f * 1e12; const Eph = h * fHz; const Kmax = Eph - state.phi;
+  return { Eph, Kmax, Vs: Math.max(0, Kmax), emission: Kmax > 0 };
+}
+
+function getCurrent(v, phys) {
+  if (!phys.emission) return 0;
+  const Isat = state.I + 0.02;
+  if (v < -phys.Vs) return 0;
+  if (v > 0) return Isat;
+  return Isat * (1 - Math.exp( -2 * (v + phys.Vs) ));
+}
+
+function getLightProps(f) {
+  let r=0, g=0, b=0, name="";
+  if(f<400){r=100;name="Inframerah";}else if(f<480){r=255;name="Merah";}else if(f<510){r=255;g=140;name="Jingga";}
+  else if(f<540){r=255;g=255;name="Kuning";}else if(f<600){g=255;name="Hijau";}else if(f<670){g=220;b=255;name="Biru Muda";}
+  else if(f<750){r=50;g=50;b=255;name="Biru";}else if(f<790){r=160;b=240;name="Ungu";}else{r=140;b=210;name="Ultraviolet";}
+  return { color: `rgb(${r},${g},${b})`, name };
+}
+
+function draw() {
+  const w = $('cv').width, hC = $('cv').height, pad = 60;
+  const phys = calculatePhysics(), light = getLightProps(state.f);
+  $('mEph').innerText = phys.Eph.toFixed(2) + " eV"; $('mK').innerText = (phys.Kmax>0?phys.Kmax:0).toFixed(2)+" eV";
+  $('mVs').innerText = phys.Vs.toFixed(2) + " V"; $('colName').innerText = light.name; $('colName').style.color = light.color;
+  $('vI').innerText = Math.round(state.I * 100) + "%";
+  $('configDisp').innerHTML = `Konfigurasi: <b>${state.ec}</b>`;
+  
+  // LOGIKA STATUS
+  const msg = $('tutorMsg');
+  const status3D = document.getElementById('status3d');
+  const desc3D = document.getElementById('desc3D');
+  
+  let statusText = "", statusColor = "";
+  
+  if (!phys.emission) {
+      msg.innerHTML = `<b>GAGAL:</b> Energi foton tidak cukup untuk melepaskan elektron dari ${state.matName}.`;
+      statusText = "GAGAL: ENERGI FOTON KURANG";
+      statusColor = "#ef4444"; // Merah
+      if(status3D) status3D.innerHTML = "GAGAL";
+      if(desc3D) desc3D.innerHTML = "Energi foton < Fungsi kerja. <br>Tidak ada elektron yang lepas.";
+  }
+  else if (state.V < -phys.Vs) {
+      msg.innerHTML = `<b>TERTAHAN:</b> Elektron lepas, tapi terhenti oleh Stopping Potential (${phys.Vs.toFixed(2)} V).`;
+      statusText = "TERTAHAN: STOPPING POTENTIAL";
+      statusColor = "#f59e0b"; // Oranye
+      if(status3D) status3D.innerHTML = "TERTAHAN";
+      if(desc3D) desc3D.innerHTML = `Elektron TERTOLAK! <br>Energi Kinetik (${phys.Kmax.toFixed(2)}eV) < Tegangan Lawan.`;
+  }
+  else {
+      msg.innerHTML = `<b>SUKSES:</b> Elektron berhasil mencapai anoda dan arus mengalir.`;
+      statusText = "SUKSES: ARUS MENGALIR";
+      statusColor = "#10b981"; // Hijau
+      if(status3D) status3D.innerHTML = "SUKSES";
+      if(desc3D) desc3D.innerHTML = "Elektron berhasil sampai anoda.";
+  }
+  if(status3D) status3D.style.color = statusColor;
+
+  ctx.fillStyle = "#050505"; ctx.fillRect(0,0,w,hC);
+  
+  // Grid
+  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1; ctx.beginPath();
+  for(let v=-MAX_V;v<=MAX_V;v++){let x=map(v,-MAX_V,MAX_V,pad,w-pad); ctx.moveTo(x,pad); ctx.lineTo(x,hC-pad);}
+  ctx.stroke();
+  
+  // Axis
+  ctx.strokeStyle="#475569"; ctx.lineWidth=2; ctx.beginPath();
+  ctx.moveTo(pad,hC-pad); ctx.lineTo(w-pad,hC-pad); 
+  let x0=map(0,-MAX_V,MAX_V,pad,w-pad); ctx.moveTo(x0,pad); ctx.lineTo(x0,hC-pad); ctx.stroke();
+
+  // Draw Status Text in Center
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = "bold 20px Segoe UI";
+  ctx.fillStyle = statusColor;
+  ctx.fillText(statusText, w/2, 40);
+  ctx.restore();
+
+  // === GARIS PUTUS-PUTUS MERAH (Vs) ===
+  let vsX = map(-phys.Vs, -MAX_V, MAX_V, pad, w - pad);
+  if(vsX >= pad && vsX <= w - pad) {
+      ctx.save();
+      ctx.strokeStyle = "#ff0055"; 
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]); 
+      ctx.beginPath();
+      ctx.moveTo(vsX, pad);
+      ctx.lineTo(vsX, hC - pad);
+      ctx.stroke();
+      ctx.fillStyle = "#ff0055";
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillText("Vs", vsX + 5, pad + 20); 
+      ctx.restore();
+  }
+
+  // Plot Kurva Arus
+  ctx.save(); ctx.strokeStyle=light.color; ctx.lineWidth=4; ctx.beginPath();
+  let first=true;
+  for(let px=0;px<=w-2*pad;px+=4){
+    let vVal=-MAX_V+(px/(w-2*pad))*(MAX_V*2); let iVal=getCurrent(vVal,phys);
+    let x=map(vVal,-MAX_V,MAX_V,pad,w-pad); let y=map(iVal,0,1.2,hC-pad,pad);
+    if(first){ctx.moveTo(x,y);first=false;}else ctx.lineTo(x,y);
+  }
+  ctx.stroke(); ctx.restore();
+  
+  // Dot Indikator Posisi Saat Ini
+  let curI=getCurrent(state.V,phys);
+  let dx=map(state.V,-MAX_V,MAX_V,pad,w-pad); let dy=map(curI,0,1.2,hC-pad,pad);
+  ctx.fillStyle="white"; ctx.beginPath(); ctx.arc(dx,dy,7,0,Math.PI*2); ctx.fill();
+}
+
+function map(v,i1,i2,o1,o2){return o1+(o2-o1)*((v-i1)/(i2-i1));}
+function loadMaterial(m){state.phi=m.p;state.matName=m.n;state.ec=m.ec;$('rPhi').value=m.p;$('search').value=m.n;$('vPhi').innerText=m.p.toFixed(2);draw();}
+function reset(){state.f=550;state.I=0.6;state.V=-3;draw();}
+function updateRange() { MAX_V = parseFloat($('rangeSelector').value); draw(); }
+function saveData() { alert(`Data Disimpan!\nMaterial: ${state.matName}\nE. Foton: ${calculatePhysics().Eph.toFixed(2)} eV`); }
+
+$('rF').oninput=e=>{state.f=+e.target.value;$('vF').innerText=state.f;draw();};
+$('rPhi').oninput=e=>{state.phi=+e.target.value;state.matName="Custom";$('vPhi').innerText=state.phi.toFixed(2);draw();};
+$('rI').oninput=e=>{state.I=+e.target.value;draw();};
+$('btnSweep').onclick=()=>{state.sweep=!state.sweep; if(state.sweep) loop();};
+function loop(){if(!state.sweep)return; state.V+=0.05; if(state.V>MAX_V)state.V=-MAX_V; draw(); requestAnimationFrame(loop);}
+
+// --- 3D ENGINE (THREE.JS) ---
+function init3D() {
+    const container = document.getElementById('three-container');
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050505);
+    
+    camera = new THREE.PerspectiveCamera(45, width/height, 0.1, 1000);
+    camera.position.set(0, 10, 20);
+    camera.lookAt(0, 0, 0);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(width, height);
+    container.appendChild(renderer.domElement);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // Objects
+    const plateGeo = new THREE.BoxGeometry(8, 0.5, 5);
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.8, roughness: 0.2 });
+    plateMesh = new THREE.Mesh(plateGeo, plateMat);
+    plateMesh.position.y = -2;
+    scene.add(plateMesh);
+
+    const lampGeo = new THREE.ConeGeometry(1, 2, 32, 1, true); 
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xffff00, side: THREE.DoubleSide, transparent:true, opacity:0.5 });
+    lampMesh = new THREE.Mesh(lampGeo, lampMat);
+    lampMesh.position.set(0, 5, 0);
+    scene.add(lampMesh);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+    scene.add(ambientLight);
+    const pointLight = new THREE.PointLight(0xffffff, 1);
+    pointLight.position.set(5, 10, 5);
+    scene.add(pointLight);
+
+    const gridHelper = new THREE.GridHelper(20, 20, 0x333333, 0x111111);
+    scene.add(gridHelper);
+
+    is3DInit = true;
+}
+
+function spawnPhoton() {
+    const geo = new THREE.SphereGeometry(0.15, 8, 8);
+    const lightColor = getLightProps(state.f).color;
+    const mat = new THREE.MeshBasicMaterial({ color: lightColor });
+    const p = new THREE.Mesh(geo, mat);
+    p.position.set((Math.random()-0.5)*4, 5, (Math.random()-0.5)*2);
+    p.userData = { type: 'photon', velocity: new THREE.Vector3(0, -0.2, 0) };
+    scene.add(p);
+    particles.push(p);
+}
+
+function spawnElectron(pos) {
+    const geo = new THREE.SphereGeometry(0.1, 8, 8);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+    const e = new THREE.Mesh(geo, mat);
+    e.position.copy(pos);
+    e.position.y += 0.5;
+    const phys = calculatePhysics();
+    const speed = phys.Kmax > 0 ? 0.05 + (phys.Kmax * 0.05) : 0;
+    e.userData = { type: 'electron', velocity: new THREE.Vector3((Math.random()-0.5)*0.1, speed, (Math.random()-0.5)*0.1) };
+    scene.add(e);
+    particles.push(e);
+}
+
+function start3DLoop() { if(animId) cancelAnimationFrame(animId); animate3D(); }
+function stop3DLoop() { cancelAnimationFrame(animId); }
+
+function animate3D() {
+    animId = requestAnimationFrame(animate3D);
+    controls.update();
+    if(Math.random() < state.I * 0.5) { spawnPhoton(); }
+    const lightProps = getLightProps(state.f);
+    lampMesh.material.color.set(lightProps.color);
+    const phys = calculatePhysics();
+    let pCount = 0, eCount = 0;
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.position.add(p.userData.velocity);
+        if (p.userData.type === 'photon') {
+            pCount++;
+            if (p.position.y <= -2) {
+                if (phys.emission) { spawnElectron(p.position); }
+                scene.remove(p); particles.splice(i, 1);
+            }
+        } 
+        else if (p.userData.type === 'electron') {
+            eCount++;
+            if (p.position.y > 10) { scene.remove(p); particles.splice(i, 1); }
+        }
+    }
+    document.getElementById('photonCount').innerText = pCount;
+    document.getElementById('electronCount').innerText = eCount;
+    
+    // Status Text update is handled in draw() for sync
+    renderer.render(scene, camera);
+}
+
+// ==========================================
+// 10 SOAL KUIZ EFEK FOTOLISTRIK
+// ==========================================
+const quizData = [
+  { q: "Siapa ilmuwan yang menjelaskan efek fotolistrik dan mendapat Nobel?", o: ["Isaac Newton", "Albert Einstein", "Niels Bohr", "Max Planck"], a: 1 },
+  { q: "Energi kinetik maksimum elektron yang terlepas bergantung pada?", o: ["Intensitas cahaya", "Lama penyinaran", "Frekuensi cahaya", "Luas permukaan logam"], a: 2 },
+  { q: "Energi minimum yang diperlukan elektron untuk lepas dari logam disebut...", o: ["Energi Ambang", "Fungsi Kerja", "Energi Potensial", "Energi Kinetik"], a: 1 },
+  { q: "Dalam efek fotolistrik, cahaya dianggap sebagai paket energi bernama...", o: ["Elektron", "Proton", "Neutron", "Foton"], a: 3 },
+  { q: "Jika intensitas cahaya dinaikkan (frekuensi tetap), apa yang terjadi?", o: ["Energi elektron naik", "Jumlah elektron yang lepas bertambah", "Tidak ada elektron lepas", "Frekuensi ambang berubah"], a: 1 },
+  { q: "Persamaan energi fotolistrik yang benar adalah...", o: ["E = mc²", "Kmax = hf - Φ", "F = ma", "V = I.R"], a: 1 },
+  { q: "Agar elektron bisa lepas, frekuensi cahaya harus...", o: ["< f0", "= 0", "> f0", "Berubah"], a: 2 },
+  { q: "Warna cahaya manakah yang memiliki energi foton paling besar?", o: ["Merah", "Hijau", "Kuning", "Ungu"], a: 3 },
+  { q: "Potensial henti (Stopping Potential) berfungsi untuk...", o: ["Menghentikan laju elektron tercepat", "Menambah kecepatan elektron", "Meningkatkan intensitas", "Mengurangi fungsi kerja"], a: 0 },
+  { q: "Manakah aplikasi nyata dari efek fotolistrik?", o: ["Mesin Uap", "Sel Surya (Solar Cell)", "Kipas Angin", "Kompas"], a: 1 }
+];
+
+let currentQ = 0, score = 0;
+function startQuiz() { 
+  currentQ = 0; 
+  score = 0; 
+  $('quiz-start-screen').style.display = 'none'; 
+  $('quiz-result').style.display = 'none'; 
+  $('quiz-play-screen').style.display = 'block'; 
+  showQuestion(); 
+}
+
+function showQuestion() {
+  const q = quizData[currentQ];
+  $('q-count').innerText = `Pertanyaan ${currentQ + 1}/${quizData.length}`;
+  $('q-score').innerText = `Skor: ${score}`;
+  $('q-text').innerText = q.q;
+  const optionsDiv = $('q-options'); optionsDiv.innerHTML = '';
+  q.o.forEach((opt, i) => {
+    const btn = document.createElement('button'); 
+    btn.className = 'option-btn'; 
+    btn.innerText = opt; 
+    btn.onclick = () => checkAnswer(i); 
+    optionsDiv.appendChild(btn);
+  });
+}
+
+function checkAnswer(idx) {
+  if(idx === quizData[currentQ].a) { 
+    score += 10; 
+    sfx('blip'); 
+  }
+  currentQ++;
+  if(currentQ < quizData.length) {
+    showQuestion(); 
+  } else {
+    finishQuiz();
+  }
+}
+
+function finishQuiz() { 
+  $('quiz-play-screen').style.display = 'none'; 
+  $('quiz-result').style.display = 'block'; 
+  $('final-score').innerText = score; 
+  
+  let msg = "";
+  if(score == 100) msg = "Sempurna! Kamu ahli Fisika Modern! 🏆";
+  else if(score >= 70) msg = "Hebat! Pemahamanmu sudah sangat baik. 👏";
+  else msg = "Coba lagi ya, pelajari materinya lagi. 💪";
+  
+  $('result-msg').innerText = msg;
+}
+
+initSim();
+</script>
+</body>
+</html>
